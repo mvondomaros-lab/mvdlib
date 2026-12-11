@@ -94,7 +94,7 @@ def build(out: Path) -> None:
     for font in FONTS.glob("*.ttf"):
         shutil.copy(font, out / "fonts")
 
-    body = markdown.markdown((DOCS / "styleguide.md").read_text(), extensions=["fenced_code", "tables"])
+    body = markdown.markdown((DOCS / "styleguide.md").read_text(), extensions=["fenced_code", "tables", "toc"])
 
     def figure(match: re.Match) -> str:
         src, alt = match[1], match[2]

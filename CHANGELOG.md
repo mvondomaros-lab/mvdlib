@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `SHADE`, the style for shaded regions such as fit windows:
+  `ax.axvspan(a, b, **SHADE)`, a 10 % tint of `BASE`. The style guide
+  describes it in a new section with a figure.
+- `SEQ_TRIMMED` (registered as `mvdlib_seq_trimmed`): `SEQ` trimmed to the
+  lightness range of the line colours (`H3` to `H1`), for lines, bars, and
+  points coloured by a value. It works with any norm and replaces the
+  `SEQ(np.linspace(0.25, 1.0, n))` recipe, whose light end fell below 3:1
+  contrast against white and whose dark end was as dark as `INK`.
+- The style guide allows shading single-series bars and treemap tiles by
+  their value with `SEQ_TRIMMED`.
+
+### Fixed
+
+- Math primes (`$k'$`) no longer fall back to STIX. Fira Sans has no U+2032,
+  so primes are set with its modifier letter prime, U+02B9.
+- Section links work on the style guide website.
+
 ## 0.22.0
 
 MVDLib is now a plotting-only library: the lab's Matplotlib style and plotting

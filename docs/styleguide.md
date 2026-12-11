@@ -21,7 +21,7 @@ from mvdlib.plots import (
     set_nticks,
     subplots,
 )
-from mvdlib.style import BASE, H1, H2, H3, INK, LINES, SEQ, DIV
+from mvdlib.style import BASE, H1, H2, H3, INK, LINES, SEQ, SEQ_TRIMMED, DIV, SHADE
 
 plt.style.use("mvdlib.style.default")
 ```
@@ -92,6 +92,11 @@ ax.set_ylabel(axis_label(r"\rho"))             # dimensionless: ρ
 The quantity is set in italics and the unit upright, both in Fira Sans.
 Prefer symbols over words for quantities, and explain them in the caption.
 
+Primes work as in LaTeX: `$k'$`, `$f''(x)$`, `$x'_i$`. Fira Sans has no math
+prime (U+2032), so the style sets them with its modifier letter prime
+(U+02B9) instead of falling back to another font. To check that a PDF embeds
+only Fira Sans, run `strings figure.pdf | grep FontName`.
+
 Keep tick labels sparse: `set_nticks(ax)` limits each axis to at most six
 intervals at round values.
 
@@ -130,14 +135,40 @@ Show uncertainty as a transparent band in the colour of its line, and say in
 the legend or caption what the band means (standard deviation, standard error,
 confidence interval).
 
+## Shaded regions
+
+<img src="figures/regions.png" alt="Shaded region" width="239">
+
+Mark a region of an axis that belongs to no single line, such as a fit
+window, an excluded range, or an equilibration period, with a light tint of
+`BASE`: `ax.axvspan(t_min, t_max, **SHADE)` (or `axhspan`). `SHADE` is
+`BASE` at 10 % opacity without an edge; do not use grey, which competes with
+the grid. Name the region in the legend or the caption.
+
 ## Sequential colours
 
-<img src="figures/sequential.png" alt="Sequential colours" width="251">
+<img src="figures/sequential.png" alt="Sequential colours" width="319">
 
 When series are ordered by a hidden variable, such as temperature or time,
-sample their colours from `SEQ` instead of the colour cycle. Skip the lightest
-quarter of the colormap, which is too faint for lines:
-`SEQ(np.linspace(0.25, 1.0, n))`.
+sample their colours from `SEQ_TRIMMED` instead of the colour cycle:
+`SEQ_TRIMMED(np.linspace(0, 1, n))`.
+
+`SEQ_TRIMMED` is `SEQ` trimmed to the lightness range of the line colours,
+from `H3` to `H1`: the light end of `SEQ` is too faint for lines, bars, and
+points, and its dark end is as dark as `INK`, so it would read as structure.
+Use `SEQ` for fields (maps, contours) and `SEQ_TRIMMED`
+whenever discrete marks are coloured by a value, such as ordered series, bars
+(see [Bars](#bars)), or a scatter plot. Being a colormap, it takes any norm and
+gives a matching colour bar:
+
+```python
+from matplotlib.colors import Normalize
+
+norm = Normalize(0, values.max())  # or LogNorm, or a range shared across panels
+ax.bar(x, values, color=SEQ_TRIMMED(norm(values)))
+sc = ax.scatter(x, y, c=values, cmap=SEQ_TRIMMED, norm=norm)
+colorbar(ax, sc)
+```
 
 ## Multi-panel layouts
 
@@ -176,6 +207,12 @@ or free energies relative to a reference, and centre the colormap on it with
 Write the values on the bars with `ax.bar_label` and drop the vertical grid.
 Bars start at zero; if they cannot, use points instead.
 
+A single series may also shade its bars (or the tiles of a treemap) by their
+own value: `color=SEQ_TRIMMED(values / values.max())`. The shade repeats the
+length, but it guides the eye to the largest values. Note in the caption that
+the shading repeats the value, and write labels on light bars in `INK`
+rather than white.
+
 ## Distributions
 
 <img src="figures/density.png" alt="Distributions" width="239">
@@ -195,7 +232,10 @@ logarithmic axes, where they show the scale. Draw a power-law guide in dashed
 ## Legends
 
 Legends are frameless and use 8 pt text. Place them where they cover no data,
-and order their entries as the series appear in the plot. For a few lines,
+and order their entries as the series appear in the plot. If no corner is
+free, put the legend beside the panel with
+`ax.legend(loc="upper left", bbox_to_anchor=(1.0, 1.0))`; `subplots` widens
+the figure to fit it and keeps the panel size. For a few lines,
 consider labelling them directly with `ax.text` at their ends instead.
 
 ## Saving figures
