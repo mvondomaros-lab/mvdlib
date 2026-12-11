@@ -1,6 +1,6 @@
 [project]
 name = "mvdlib"
-version = "0.22.0"
+version = "0.23.0"
 authors = [{ name = "Michael von Domaros", email = "mvondomaros@uni-marburg.de" }]
 description = "The lab's Matplotlib plotting style and plotting helpers."
 readme = "README.md"
