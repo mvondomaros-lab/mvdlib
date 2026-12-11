@@ -10,7 +10,7 @@ from matplotlib import font_manager
 from matplotlib.colors import to_rgb
 
 import mvdlib.style.colors as colors
-from mvdlib.style import BASE, DIV, GRID, H1, H2, H3, INK, LINES, SEQ
+from mvdlib.style import BASE, DIV, GRID, H1, H2, H3, INK, LINES, SEQ, SEQ_TRIMMED, SHADE
 
 STYLE = files("mvdlib.style").joinpath("default.mplstyle")
 
@@ -94,6 +94,21 @@ def test_colormaps_are_registered() -> None:
     assert mpl.colormaps["mvdlib_div_r"].N == DIV.N == 256
 
 
+def test_seq_trimmed_spans_the_line_colours_lightness() -> None:
+    assert SEQ_TRIMMED == mpl.colormaps["mvdlib_seq_trimmed"]
+    assert mpl.colormaps["mvdlib_seq_trimmed_r"].N == SEQ_TRIMMED.N == SEQ.N
+
+    samples = SEQ_TRIMMED(np.linspace(0.0, 1.0, SEQ_TRIMMED.N))[:, :3]
+    lightness = np.array([lab(linear(c))[0] for c in samples])
+    assert np.all(np.diff(lightness) < 0.1)
+    assert lightness[0] == pytest.approx(lab(linear(H3))[0], abs=0.5)
+    assert lightness[-1] == pytest.approx(lab(linear(H1))[0], abs=0.5)
+    assert lightness[-1] > lab(linear(INK))[0] + 10.0
+
+    luminance = np.array([(SRGB_TO_XYZ @ linear(c))[1] for c in samples])
+    assert np.all(1.05 / (luminance + 0.05) >= 3.0 - 0.02)
+
+
 def test_colormap_registration_is_idempotent() -> None:
     assert colors._register("mvdlib_seq", ("#000000", "#FFFFFF")) == SEQ
 
@@ -123,3 +138,50 @@ def test_style_exports_editable_text() -> None:
         assert plt.rcParams["ps.fonttype"] == 42
         assert plt.rcParams["svg.fonttype"] == "none"
         assert plt.rcParams["savefig.dpi"] >= 300
+
+
+@pytest.fixture
+def pdf_fonts(tmp_path):
+    def render(label: str) -> set[str]:
+        with plt.style.context("mvdlib.style.default"):
+            fig = plt.figure(figsize=(1.0, 1.0))
+            fig.text(0.1, 0.5, label)
+            path = tmp_path / "label.pdf"
+            fig.savefig(path)
+            plt.close(fig)
+        return set(re.findall(rb"/FontName /\w+\+([\w-]+)", path.read_bytes()))
+
+    return render
+
+
+@pytest.mark.parametrize("label", [r"$k'$", r"$f''(x)$", r"$x'_i$", r"$x'^2$"])
+def test_math_primes_render_in_fira_sans(pdf_fonts, label: str) -> None:
+    fonts = {f.decode() for f in pdf_fonts(label)}
+    assert fonts and all(f.startswith("FiraSans") for f in fonts), fonts
+
+
+def test_math_prime_matches_modifier_letter_prime() -> None:
+    """``$k'$`` renders like the manual workaround ``$kʹ$``."""
+    from matplotlib.mathtext import MathTextParser
+
+    parser = MathTextParser("path")
+    with plt.style.context("mvdlib.style.default"):
+        prime = parser.parse(r"$k'$", dpi=72)
+        modifier = parser.parse("$kʹ$", dpi=72)
+    assert prime.width == pytest.approx(modifier.width)
+    assert prime.height == pytest.approx(modifier.height)
+
+
+def test_math_prime_is_unchanged_in_fonts_with_u2032() -> None:
+    """Fonts that have U+2032, such as DejaVu Sans, keep the superscript prime."""
+    from matplotlib.mathtext import MathTextParser
+
+    parser = MathTextParser("path")
+    with plt.style.context("default"):
+        prime = parser.parse(r"$k'$", dpi=72)
+        superscript = parser.parse(r"$k^{\prime}$", dpi=72)
+    assert prime.width == pytest.approx(superscript.width)
+
+
+def test_shade_tints_base() -> None:
+    assert SHADE == {"color": BASE, "alpha": 0.1, "linewidth": 0}

@@ -53,9 +53,13 @@ conventions, with examples at their printed size
   - `default.mplstyle`: the style sheet, activated with
     `plt.style.use("mvdlib.style.default")`.
   - The colour system: `INK`, `GRID`, `BASE`, the highlights `H1`–`H3`, the
-    colour cycle `LINES`, and the colormaps `SEQ` and `DIV` (registered as
-    `mvdlib_seq` and `mvdlib_div`).
-  - Fira Sans, bundled and registered on import.
+    colour cycle `LINES`, the colormaps `SEQ` and `DIV` for fields and
+    `SEQ_TRIMMED`, trimmed to the line colours' lightness, for lines, bars,
+    and points coloured by a value (registered
+    as `mvdlib_seq`, `mvdlib_div`, and `mvdlib_seq_trimmed`), and `SHADE`, the
+    style for shaded regions.
+  - Fira Sans, bundled and registered on import, with math primes (`$k'$`)
+    set in Fira Sans too.
 - `mvdlib.plots`
   - `subplots`: figures with fixed panel sizes, so panels are equally large
     across figures; `PANEL` and the `ACS_*_COLUMN` widths.

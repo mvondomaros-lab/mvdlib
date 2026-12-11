@@ -17,10 +17,14 @@ from mvdlib.style.colors import (
     INK,
     LINES,
     SEQ,
+    SEQ_TRIMMED,
+    SHADE,
 )
 from mvdlib.style._fonts import register_fonts
+from mvdlib.style._mathtext import patch_prime
 
 register_fonts()
+patch_prime()
 
 __all__ = [
     "INK",
@@ -31,5 +35,7 @@ __all__ = [
     "H3",
     "LINES",
     "SEQ",
+    "SEQ_TRIMMED",
     "DIV",
+    "SHADE",
 ]

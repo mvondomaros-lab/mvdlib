@@ -29,7 +29,7 @@ from mvdlib.plots import (
     set_nticks,
     subplots,
 )
-from mvdlib.style import BASE, DIV, H1, INK, LINES, SEQ
+from mvdlib.style import BASE, DIV, H1, INK, LINES, SEQ, SEQ_TRIMMED, SHADE
 
 DPI = 200
 """Resolution of the rendered figures. The docs display them at 96 px per inch."""
@@ -88,15 +88,32 @@ def uncertainty() -> Figure:
     return fig
 
 
+def regions() -> Figure:
+    rng = np.random.default_rng(42)
+    t = np.linspace(0.0, 10.0, 100)
+    y = 6.0 * t + 4.0 * (1.0 - np.exp(-2.0 * t)) + rng.normal(scale=1.5, size=t.size)
+    window = (t >= 2.0) & (t <= 8.0)
+    slope, intercept = np.polyfit(t[window], y[window], 1)
+    fig, ax = subplots()
+    ax.axvspan(2.0, 8.0, **SHADE, label="fit window")
+    ax.plot(t, y, "o", color=BASE, markersize=2.5, label="simulation")
+    ax.plot(t, slope * t + intercept, color=H1, label="linear fit")
+    ax.legend(loc="upper left")
+    ax.set_xlabel(T_LABEL)
+    ax.set_ylabel(axis_label(r"\langle r^2 \rangle", "nm^2"))
+    set_nticks(ax)
+    return fig
+
+
 def sequential() -> Figure:
     n = 5
     t = np.linspace(0.0, 1000.0, 250)
     y = np.cumsum(random_walks(n), axis=0)
-    colors = SEQ(np.linspace(0.25, 1.0, n))
+    colors = SEQ_TRIMMED(np.linspace(0.0, 1.0, n))
     fig, ax = subplots()
     for i in range(n):
         ax.plot(t, y[i], color=colors[i], label=rf"$T = {300 + 10 * i}\ \mathrm{{K}}$")
-    ax.legend(loc="lower left", ncols=2)
+    ax.legend(loc="upper left", bbox_to_anchor=(1.0, 1.0))
     ax.set_xlabel(T_LABEL)
     ax.set_ylabel(E_LABEL)
     set_nticks(ax)
@@ -203,6 +220,7 @@ FIGURES: dict[str, Callable[[], Figure]] = {
     "lines": lines,
     "highlight": highlight,
     "uncertainty": uncertainty,
+    "regions": regions,
     "sequential": sequential,
     "columns": columns,
     "rows": rows,
