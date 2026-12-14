@@ -90,7 +90,7 @@ module-level constants of `mvdlib.plots.layout` other than `PANEL` and
 
 Until 1.0, a minor release (0.x → 0.x+1) may change the public API or the
 look of figures; patch releases (0.x.y) do not. Depend on a minor series, for
-example `mvdlib >=0.24, <0.25`, and record the exact version in your lock
+example `mvdlib >=0.25, <0.26`, and record the exact version in your lock
 file. Every change is listed in the [changelog](CHANGELOG.md).
 
 ## Development

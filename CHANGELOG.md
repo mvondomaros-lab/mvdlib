@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.25.0
+
+This release breaks compatibility.
+
+### Changed
+
+- `show` returns nothing instead of the list of saved files, so a notebook
+  cell that ends with `show(...)` no longer prints that list below the figure
+  and needs no trailing semicolon. Files are saved as
+  `<folder>/<name>.<format>`.
+
 ## 0.24.1
 
 ### Fixed

@@ -21,7 +21,8 @@ def clean(monkeypatch):
 def test_no_output_dir_saves_nothing(tmp_path) -> None:
     fig, ax = subplots()
     assert get_output_dir() is None
-    assert show(fig, "figure") == []
+    assert show(fig, "figure") is None
+    assert not list(tmp_path.iterdir())
 
 
 def test_saves_at_final_size(tmp_path) -> None:
@@ -29,11 +30,11 @@ def test_saves_at_final_size(tmp_path) -> None:
     fig, ax = subplots(width=ACS_SINGLE_COLUMN)
     ax.plot([0, 1], [0, 1])
 
-    paths = show(fig, "figure", formats=("pdf", "png"))
+    show(fig, "figure", formats=("pdf", "png"))
 
-    assert [p.name for p in paths] == ["figure.pdf", "figure.png"]
-    assert all(p.is_file() for p in paths)
-    pdf = paths[0].read_bytes()
+    folder = tmp_path / "figures"
+    assert sorted(p.name for p in folder.iterdir()) == ["figure.pdf", "figure.png"]
+    pdf = (folder / "figure.pdf").read_bytes()
     width_pt = round(ACS_SINGLE_COLUMN * 72.0, 2)
     assert f"{width_pt:g}".encode() in pdf
 
@@ -41,7 +42,8 @@ def test_saves_at_final_size(tmp_path) -> None:
 def test_environment_variable(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv(output.OUTPUT_DIR_VARIABLE, str(tmp_path))
     fig, _ = subplots()
-    assert show(fig, "figure") == [tmp_path / "figure.pdf"]
+    show(fig, "figure")
+    assert [p.name for p in tmp_path.iterdir()] == ["figure.pdf"]
 
     set_output_dir(tmp_path / "other")
     assert get_output_dir() == tmp_path / "other"
@@ -50,7 +52,7 @@ def test_environment_variable(tmp_path, monkeypatch) -> None:
 def test_without_name_saves_nothing(tmp_path) -> None:
     set_output_dir(tmp_path)
     fig, _ = subplots()
-    assert show(fig) == []
+    show(fig)
     assert not list(tmp_path.iterdir())
 
 
