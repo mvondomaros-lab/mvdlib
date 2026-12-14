@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.24.1
+
+### Fixed
+
+- The bundled Fira Sans now takes precedence over an installed Fira Sans.
+  Before, Matplotlib used an installed copy when there was one, so figures
+  depended on the machine; older installed releases also made every PDF save
+  log a fontTools warning ("fsSelection bits 7, 8 and 9 ...").
+- The style guide figures are rendered with the bundled font.
+
 ## 0.24.0
 
 MVDLib can now be a dependency of projects with older stacks, such as

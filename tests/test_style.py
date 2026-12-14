@@ -185,3 +185,50 @@ def test_math_prime_is_unchanged_in_fonts_with_u2032() -> None:
 
 def test_shade_tints_base() -> None:
     assert SHADE == {"color": BASE, "alpha": 0.1, "linewidth": 0}
+
+
+FACES = [("normal", "normal"), ("bold", "normal"), ("normal", "italic"), ("bold", "italic")]
+
+
+def bundled_font_dir():
+    return files("mvdlib.style").joinpath("fonts")
+
+
+@pytest.mark.parametrize("weight, style", FACES)
+def test_bundled_fonts_take_precedence(weight: str, style: str) -> None:
+    """An installed Fira Sans must not replace the bundled one."""
+    from pathlib import Path
+
+    from mvdlib.style._fonts import register_fonts
+
+    manager = font_manager.fontManager
+    original = list(manager.ttflist)
+    try:
+        # Simulate an installed copy, listed first as Matplotlib lists them.
+        bundled = [f for f in manager.ttflist if "mvdlib" in f.fname]
+        manager.ttflist = [
+            *(type(f)(**{**f.__dict__, "fname": "/installed/" + Path(f.fname).name}) for f in bundled),
+            *manager.ttflist,
+        ]
+        register_fonts()
+
+        prop = font_manager.FontProperties(family="Fira Sans", weight=weight, style=style)
+        found = Path(manager.findfont(prop, fallback_to_default=False))
+        assert found.parent == Path(str(bundled_font_dir()))
+        assert len([f for f in manager.ttflist if "mvdlib" in f.fname]) == len(bundled)
+    finally:
+        manager.ttflist = original
+        register_fonts()
+
+
+def test_saving_pdf_logs_no_font_warnings(caplog) -> None:
+    from io import BytesIO
+
+    with plt.style.context("mvdlib.style.default"), caplog.at_level("WARNING"):
+        fig, ax = plt.subplots()
+        ax.set_title("Title", fontweight="bold")
+        ax.set_xlabel("$k'$ italic", fontstyle="italic")
+        fig.savefig(BytesIO(), format="pdf")
+        plt.close(fig)
+
+    assert not [r for r in caplog.records if r.name.startswith("fontTools")]
