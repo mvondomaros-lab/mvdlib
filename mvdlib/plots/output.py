@@ -62,7 +62,7 @@ def show(
     *,
     formats: Sequence[str] = ("pdf",),
     dpi: float | None = None,
-) -> list[Path]:
+) -> None:
     """
     Display a figure and, if an output folder is configured, save it.
 
@@ -72,7 +72,11 @@ def show(
     unless the backend is non-interactive.
 
     The figure is saved, at its final size, when both ``name`` and an output
-    folder are given (see :func:`get_output_dir`).
+    folder are given (see :func:`get_output_dir`), as
+    ``<folder>/<name>.<format>``.
+
+    Returns nothing, so a notebook cell that ends with ``show(...)`` prints no
+    output below the figure.
 
     Parameters
     ----------
@@ -87,27 +91,19 @@ def show(
         figure. Defaults to the style's ``figure.dpi``. The image is rendered
         at twice this resolution, so it stays sharp on high-resolution
         screens.
-
-    Returns
-    -------
-    list of pathlib.Path
-        The files written, if any.
     """
-    paths = []
     folder = get_output_dir()
     if name is not None and folder is not None:
         folder.mkdir(parents=True, exist_ok=True)
         for fmt in formats:
             path = folder / f"{name}.{fmt.lstrip('.')}"
             fig.savefig(path)
-            paths.append(path)
 
     if _in_notebook():
         _display_inline(fig, mpl.rcParams["figure.dpi"] if dpi is None else dpi)
         plt.close(fig)
     elif _interactive_backend():
         plt.show()
-    return paths
 
 
 def _in_notebook() -> bool:
