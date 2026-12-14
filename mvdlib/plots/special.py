@@ -100,6 +100,8 @@ def plot_kde(
     """
     Draw a Gaussian kernel density estimate.
 
+    Requires SciPy, which is optional: install ``mvdlib[kde]`` or ``scipy``.
+
     Parameters
     ----------
     ax
@@ -124,7 +126,12 @@ def plot_kde(
     matplotlib.lines.Line2D
         KDE line.
     """
-    from scipy.stats import gaussian_kde
+    try:
+        from scipy.stats import gaussian_kde
+    except ImportError as error:
+        raise ImportError(
+            "plot_kde requires SciPy; install it with 'pip install mvdlib[kde]' or 'pixi add scipy'"
+        ) from error
 
     x = np.asarray(x, dtype=np.float64)
     if x.ndim != 1:

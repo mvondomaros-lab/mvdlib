@@ -23,7 +23,11 @@ pixi add mvdlib
 
 ```console
 pip install mvdlib
+pip install "mvdlib[kde]"  # with SciPy, for plot_kde
 ```
+
+MVDLib needs Python 3.11 or later, NumPy 2.0, and Matplotlib 3.9. SciPy (1.13
+or later) is optional: only `plot_kde` uses it.
 
 ## Usage
 
@@ -42,6 +46,9 @@ ax.set_ylabel(axis_label("E", "kJ mol^{-1}"))
 set_nticks(ax)
 fig.savefig("energy.pdf")
 ```
+
+In a notebook, `show(fig, "energy")` displays the figure and, when an output
+folder is set (`set_output_dir` or `MVDLIB_FIGURE_DIR`), saves it too.
 
 The [style guide](https://mvondomaros-lab.github.io/mvdlib/) explains the
 conventions, with examples at their printed size
@@ -62,13 +69,29 @@ conventions, with examples at their printed size
     set in Fira Sans too.
 - `mvdlib.plots`
   - `subplots`: figures with fixed panel sizes, so panels are equally large
-    across figures; `PANEL` and the `ACS_*_COLUMN` widths.
+    across figures, optionally saved at an exact width (`width=`);
+    `PANEL` and the `ACS_*_COLUMN` widths.
+  - `show`, `set_output_dir`, `get_output_dir`: display a figure in a
+    notebook and save it at its final size.
   - `colorbar`: a colour bar that does not shrink its panel.
   - `axis_label`: *quantity / unit* axis labels.
   - `panel_labels`: (a), (b), ... panel labels.
   - `set_nticks`: limit the number of major ticks.
   - `plot_contour`: a colour mesh with contour lines.
   - `plot_kde`: a kernel density estimate.
+
+## Public API and versioning
+
+The public API is what `mvdlib.style` and `mvdlib.plots` export (their
+`__all__`, listed above) and the style name `mvdlib.style.default`. Modules
+and names starting with an underscore, the layout engine class, and the
+module-level constants of `mvdlib.plots.layout` other than `PANEL` and
+`ACS_*_COLUMN` are internal.
+
+Until 1.0, a minor release (0.x → 0.x+1) may change the public API or the
+look of figures; patch releases (0.x.y) do not. Depend on a minor series, for
+example `mvdlib >=0.24, <0.25`, and record the exact version in your lock
+file. Every change is listed in the [changelog](CHANGELOG.md).
 
 ## Development
 
