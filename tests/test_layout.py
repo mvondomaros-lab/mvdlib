@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from matplotlib.figure import Figure
 
-from mvdlib.plots import ACS_DOUBLE_COLUMN, PANEL, axis_label, colorbar, subplots
+from mvdlib.plots import ACS_DOUBLE_COLUMN, ACS_SINGLE_COLUMN, PANEL, axis_label, colorbar, subplots
 
 
 @pytest.fixture(autouse=True)
@@ -34,6 +34,18 @@ def save(fig: Figure) -> None:
     from io import BytesIO
 
     fig.savefig(BytesIO(), format="png")
+
+
+def blank_margins(fig: Figure, dpi: float = 300.0) -> tuple[float, float]:
+    """Empty space left and right of the content in the saved image, in inches."""
+    from io import BytesIO
+
+    buffer = BytesIO()
+    fig.savefig(buffer, format="png", dpi=dpi, facecolor="white")
+    buffer.seek(0)
+    image = plt.imread(buffer)[..., :3]
+    ink = np.flatnonzero((image < 0.99).any(axis=(0, 2)))
+    return ink[0] / dpi, (image.shape[1] - 1 - ink[-1]) / dpi
 
 
 def labelled(ax, ylabel: str = axis_label("E", "kJ mol^{-1}")) -> None:
@@ -154,3 +166,59 @@ def test_squeeze() -> None:
 def test_rejects_invalid_panel() -> None:
     with pytest.raises(ValueError, match="panel width must be positive"):
         subplots(panel=(0.0, 1.0))
+
+
+@pytest.mark.parametrize("ncols, width", [(1, ACS_SINGLE_COLUMN), (3, ACS_DOUBLE_COLUMN)])
+def test_width_is_exact(ncols: int, width: float) -> None:
+    fig, axes = subplots(1, ncols, sharey=True, width=width, squeeze=False)
+    for a in axes.flat:
+        labelled(a, ylabel="")
+    axes[0, 0].set_ylabel(axis_label("E", "kJ mol^{-1}"))
+    save(fig)
+
+    assert fig.get_size_inches()[0] == pytest.approx(width)
+    assert np.allclose(panel_sizes(fig), PANEL)
+    assert_fits(fig)
+
+    # The content is centered: equal empty space on both sides of the image.
+    left, right = blank_margins(fig)
+    assert left == pytest.approx(right, abs=0.02)
+
+
+def test_width_survives_redraws() -> None:
+    fig, ax = subplots(width=ACS_SINGLE_COLUMN)
+    labelled(ax)
+    save(fig)
+    save(fig)
+    assert fig.get_size_inches()[0] == pytest.approx(ACS_SINGLE_COLUMN)
+
+
+def test_width_warns_when_content_is_wider() -> None:
+    with pytest.warns(UserWarning, match="exceeds width"):
+        fig, axes = subplots(1, 3, width=ACS_SINGLE_COLUMN)
+        for a in axes:
+            labelled(a)
+        save(fig)
+    assert fig.get_size_inches()[0] > ACS_SINGLE_COLUMN
+
+
+def test_width_excludes_max_width() -> None:
+    with pytest.raises(TypeError, match="either max_width or width"):
+        subplots(width=ACS_SINGLE_COLUMN, max_width=ACS_SINGLE_COLUMN)
+
+
+def test_rejects_invalid_width() -> None:
+    with pytest.raises(ValueError, match="width must be positive"):
+        subplots(width=0.0)
+
+
+def test_width_keeps_figure_labels_next_to_panels() -> None:
+    fig, ax = subplots(width=ACS_DOUBLE_COLUMN)
+    labelled(ax)
+    fig.supylabel("shared")
+    fig.canvas.draw()
+
+    renderer = fig.canvas.get_renderer()
+    label = fig._supylabel.get_window_extent(renderer).x1 / fig.dpi
+    panel = ax.get_tightbbox(renderer).x0 / fig.dpi
+    assert 0.0 < panel - label < 0.1

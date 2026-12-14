@@ -8,6 +8,7 @@ from mvdlib.plots.layout import (
     colorbar,
     subplots,
 )
+from mvdlib.plots.output import get_output_dir, set_output_dir, show
 from mvdlib.plots.special import plot_contour, plot_kde
 
 __all__ = [
@@ -16,6 +17,9 @@ __all__ = [
     "ACS_DOUBLE_COLUMN",
     "subplots",
     "colorbar",
+    "show",
+    "set_output_dir",
+    "get_output_dir",
     "axis_label",
     "panel_labels",
     "set_nticks",

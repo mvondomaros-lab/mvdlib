@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.24.0
+
+MVDLib can now be a dependency of projects with older stacks, such as
+reader-facing notebooks.
+
+### Added
+
+- `subplots(width=...)` saves a figure at an exact width, such as
+  `ACS_SINGLE_COLUMN`: the panels keep their size and the figure is widened
+  by equal margins on both sides. Wider content raises a warning.
+- `show(fig, name)` displays a figure in a notebook exactly as it is saved
+  and, when an output folder is set with `set_output_dir` or the
+  `MVDLIB_FIGURE_DIR` environment variable, also saves it. A notebook cell can
+  so be the single source of an article figure.
+- The README states the public API and how versions are numbered.
+
+### Changed
+
+- Lower requirements: Python 3.11, Matplotlib 3.9, and NumPy 2.0. The
+  minimum versions are tested in CI.
+- SciPy is optional and only needed by `plot_kde`: install `mvdlib[kde]`, or
+  add `scipy` to your environment. Importing MVDLib no longer imports SciPy.
+- The conda package depends on `matplotlib-base` instead of `matplotlib`, so
+  it no longer pulls in a GUI toolkit.
+
 ## 0.23.0
 
 ### Added

@@ -19,6 +19,7 @@ from mvdlib.plots import (
     colorbar,
     panel_labels,
     set_nticks,
+    show,
     subplots,
 )
 from mvdlib.style import BASE, H1, H2, H3, INK, LINES, SEQ, SEQ_TRIMMED, DIV, SHADE
@@ -50,6 +51,7 @@ fig, ax = subplots()                             # one 2.0 × 1.5 in panel
 fig, axes = subplots(1, 3, sharey=True)          # three of them
 fig, ax = subplots(panel=(1.5, 1.5))             # a square map
 fig, ax = subplots(max_width=ACS_SINGLE_COLUMN)  # warn if too wide
+fig, ax = subplots(width=ACS_SINGLE_COLUMN)      # exactly one column wide
 ```
 
 Use one panel size for all figures of a paper, so that single- and
@@ -69,6 +71,12 @@ one column and 504 pt, 7 in, for two), with the style's 9 pt text:
 The default panel, `PANEL = (2.0, 1.5)`, fits three panels in a row. Journal
 column widths are maximums: a figure narrower than the column is fine. For
 other journals, pass their widths as `max_width`.
+
+To save a figure at exactly the column width, pass the width as `width`
+instead. The figure keeps its panel size and is widened by equal margins on
+both sides, so it is placed in the column at 100 % scale and the panels still
+match those of the other figures. If the content is wider, the figure keeps
+its width and `subplots` warns, as with `max_width`.
 
 The style meets ACS's minimums with room to spare: text is 9 pt (legends
 8 pt) against a minimum of 4.5 pt, and the thinnest lines (grid, minor ticks)
@@ -250,3 +258,26 @@ which journals accept and which keeps text editable in Illustrator or
 Inkscape. Raster output uses 600 dpi. Do not use `bbox_inches="tight"`:
 `subplots` already fits the figure to its content, and cropping would change
 the printed size.
+
+### From notebooks
+
+`show` lets a notebook cell be the single source of an article figure. It
+displays the figure and, when an output folder is configured, also saves it:
+
+```python
+fig, ax = subplots(width=ACS_SINGLE_COLUMN)
+...
+show(fig, "fig2-diffusion")  # writes fig2-diffusion.pdf if a folder is set
+```
+
+Set the folder with `set_output_dir("figures")` or the environment variable
+`MVDLIB_FIGURE_DIR`. Without one, readers who run the notebook just see the
+figure; with it, the article build gets the files at their final size. Pass
+`formats=("pdf", "png")` for more formats.
+
+In a notebook, `show` displays the figure exactly as it is saved, uncropped
+(the notebook's own inline display crops it with `bbox_inches="tight"`). It
+uses the style's display resolution, `figure.dpi: 140`, so a single-column
+figure is about 470 px wide and 9 pt text about 17 px high: readable without a
+notebook-specific setting. Pass `dpi` to change it; the image is rendered at
+twice that resolution to stay sharp on high-resolution screens.
