@@ -59,12 +59,17 @@ conventions, with examples at their printed size
 - `mvdlib.style`
   - `default.mplstyle`: the style sheet, activated with
     `plt.style.use("mvdlib.style.default")`.
-  - The colour system: `INK`, `GRID`, `BASE`, the highlights `H1`–`H3`, the
+  - The colour system: `INK`, `GRID`, `BASE`, `BASE_LIGHT` for the second
+    group of grouped bars, the highlights `H1`–`H3`, the
     colour cycle `LINES`, the colormaps `SEQ` and `DIV` for fields and
     `SEQ_TRIMMED`, trimmed to the line colours' lightness, for lines, bars,
     and points coloured by a value (registered
     as `mvdlib_seq`, `mvdlib_div`, and `mvdlib_seq_trimmed`), and `SHADE`, the
     style for shaded regions.
+  - `MARKERS`: one marker for each colour in `LINES`, to tell series apart
+    without colour.
+  - `simulate_cvd` and `check_colors`: simulate colour vision deficiencies
+    and greyscale, and find the most similar colours of a palette.
   - Fira Sans, bundled and registered on import, with math primes (`$k'$`)
     set in Fira Sans too.
 - `mvdlib.plots`
@@ -73,8 +78,11 @@ conventions, with examples at their printed size
     `PANEL` and the `ACS_*_COLUMN` widths.
   - `show`, `set_output_dir`, `get_output_dir`: display a figure in a
     notebook and save it at its final size.
+  - `show_cvd`: preview a figure or an image with colour vision deficiencies
+    and in greyscale, side by side in one row.
   - `colorbar`: a colour bar that does not shrink its panel.
   - `axis_label`: *quantity / unit* axis labels.
+  - `label_lines`: label lines directly at their ends.
   - `panel_labels`: (a), (b), ... panel labels.
   - `set_nticks`: limit the number of major ticks.
   - `plot_contour`: a colour mesh with contour lines.
@@ -90,7 +98,7 @@ module-level constants of `mvdlib.plots.layout` other than `PANEL` and
 
 Until 1.0, a minor release (0.x → 0.x+1) may change the public API or the
 look of figures; patch releases (0.x.y) do not. Depend on a minor series, for
-example `mvdlib >=0.25, <0.26`, and record the exact version in your lock
+example `mvdlib >=0.26, <0.27`, and record the exact version in your lock
 file. Every change is listed in the [changelog](CHANGELOG.md).
 
 ## Development

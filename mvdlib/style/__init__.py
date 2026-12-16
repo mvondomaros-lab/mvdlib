@@ -9,6 +9,7 @@ Matplotlib. Activate the style with::
 
 from mvdlib.style.colors import (
     BASE,
+    BASE_LIGHT,
     DIV,
     GRID,
     H1,
@@ -16,10 +17,12 @@ from mvdlib.style.colors import (
     H3,
     INK,
     LINES,
+    MARKERS,
     SEQ,
     SEQ_TRIMMED,
     SHADE,
 )
+from mvdlib.style.cvd import check_colors, simulate_cvd
 from mvdlib.style._fonts import register_fonts
 from mvdlib.style._mathtext import patch_prime
 
@@ -30,12 +33,16 @@ __all__ = [
     "INK",
     "GRID",
     "BASE",
+    "BASE_LIGHT",
     "H1",
     "H2",
     "H3",
     "LINES",
+    "MARKERS",
     "SEQ",
     "SEQ_TRIMMED",
     "DIV",
     "SHADE",
+    "simulate_cvd",
+    "check_colors",
 ]

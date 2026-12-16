@@ -36,7 +36,7 @@ CSS = """
 }
 :root {
   --ink: #30343A; --muted: #6B7078; --rule: #E9E9E9; --code: #F5F6F7;
-  --accent: #236DA6; --page: #FFFFFF;
+  --accent: #1D4E7A; --page: #FFFFFF;
 }
 * { box-sizing: border-box; }
 html { background: var(--page); }

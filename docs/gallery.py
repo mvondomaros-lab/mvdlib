@@ -23,13 +23,15 @@ from matplotlib.figure import Figure
 from mvdlib.plots import (
     axis_label,
     colorbar,
+    label_lines,
     panel_labels,
     plot_contour,
     plot_kde,
     set_nticks,
+    show_cvd,
     subplots,
 )
-from mvdlib.style import BASE, DIV, H1, INK, LINES, SEQ, SEQ_TRIMMED, SHADE
+from mvdlib.style import BASE, BASE_LIGHT, DIV, H1, INK, LINES, MARKERS, SEQ, SEQ_TRIMMED, SHADE
 
 DPI = 200
 """Resolution of the rendered figures. The docs display them at 96 px per inch."""
@@ -51,11 +53,40 @@ def lines() -> Figure:
     fig, ax = subplots()
     for i, (y, color) in enumerate(zip(random_walks(len(LINES)), LINES)):
         ax.plot(t, y, color=color, label=f"system {i + 1}")
-    ax.legend()
     ax.set_xlabel(T_LABEL)
     ax.set_ylabel(E_LABEL)
     set_nticks(ax)
+    label_lines(ax)
     return fig
+
+
+def markers() -> Figure:
+    t = np.linspace(0.0, 10.0, 200)
+    fig, ax = subplots()
+    for i, (color, marker) in enumerate(zip(LINES, MARKERS)):
+        y = np.exp(-t / (1.0 + i)) * np.cos(t * (1.0 - 0.15 * i))
+        ax.plot(
+            t, y, color=color, marker=marker, markersize=3.0, markevery=(10 * i, 40),
+            label=f"system {i + 1}",
+        )
+    ax.legend()
+    ax.set_xlabel(T_LABEL)
+    ax.set_ylabel(axis_label("C(t)"))
+    set_nticks(ax)
+    return fig
+
+
+def cvd() -> Figure:
+    # A small panel with short labels stays legible at a fifth of the row.
+    t = np.linspace(0.0, 1000.0, 250)
+    fig, ax = subplots(panel=(1.0, 0.8))
+    for i, (y, color) in enumerate(zip(random_walks(len(LINES)), LINES)):
+        ax.plot(t, y, color=color, label=str(i + 1))
+    set_nticks(ax, 3)
+    label_lines(ax)
+    preview = show_cvd(fig)
+    plt.close(fig)
+    return preview
 
 
 def highlight() -> Figure:
@@ -108,15 +139,16 @@ def regions() -> Figure:
 def sequential() -> Figure:
     n = 5
     t = np.linspace(0.0, 1000.0, 250)
-    y = np.cumsum(random_walks(n), axis=0)
+    drift = np.outer(np.arange(n), t) * 0.012
+    y = 0.25 * random_walks(n) - drift
     colors = SEQ_TRIMMED(np.linspace(0.0, 1.0, n))
     fig, ax = subplots()
     for i in range(n):
         ax.plot(t, y[i], color=colors[i], label=rf"$T = {300 + 10 * i}\ \mathrm{{K}}$")
-    ax.legend(loc="upper left", bbox_to_anchor=(1.0, 1.0))
     ax.set_xlabel(T_LABEL)
     ax.set_ylabel(E_LABEL)
     set_nticks(ax)
+    label_lines(ax)
     return fig
 
 
@@ -190,6 +222,39 @@ def bars() -> Figure:
     return fig
 
 
+def grouped_bars() -> Figure:
+    classes = [f"class {i + 1}" for i in range(4)]
+    x = np.arange(len(classes))
+    first, second = np.array([12, 9, 15, 7]), np.array([10, 11, 13, 4])
+    width, gap = 0.36, 0.04
+    fig, ax = subplots()
+    ax.bar(x - (width + gap) / 2, first, width, color=BASE, linewidth=0, label="wild type")
+    ax.bar(x + (width + gap) / 2, second, width, color=BASE_LIGHT, linewidth=0, label="mutant")
+    ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.0), ncols=2, borderaxespad=0.2)
+    ax.set_xticks(x, classes)
+    ax.grid(axis="x", visible=False)
+    ax.set_ylabel("count")
+    set_nticks(ax, axis="y")
+    return fig
+
+
+def scatter() -> Figure:
+    rng = np.random.default_rng(42)
+    a = rng.normal((0.0, 0.0), 0.5, size=(50, 2))
+    b = rng.normal((0.8, 0.6), 0.5, size=(50, 2))
+    fig, ax = subplots()
+    ax.plot(*a.T, MARKERS[0], color=LINES[0], markersize=3.0, label="state A")
+    ax.plot(
+        *b.T, MARKERS[1], color=LINES[1], markersize=3.0, markerfacecolor="none",
+        markeredgewidth=0.7, label="state B",
+    )
+    ax.legend(loc="upper left")
+    ax.set_xlabel(axis_label("x", "nm"))
+    ax.set_ylabel(axis_label("y", "nm"))
+    set_nticks(ax)
+    return fig
+
+
 def density() -> Figure:
     rng = np.random.default_rng(42)
     x = rng.normal(size=500)
@@ -208,7 +273,7 @@ def logscale() -> Figure:
     y = t ** 0.8 * np.exp(rng.normal(scale=0.15, size=t.size))
     fig, ax = subplots()
     ax.loglog(t, t ** 0.8, color=INK, linewidth=0.8, linestyle=(0, (3, 2)), label=r"$\propto t^{0.8}$")
-    ax.plot(t, y, "o", color=BASE, label="simulation")
+    ax.plot(t, y, "o", color=BASE, markersize=2.5, label="simulation")
     ax.minorticks_on()
     ax.legend()
     ax.set_xlabel(T_LABEL)
@@ -218,6 +283,8 @@ def logscale() -> Figure:
 
 FIGURES: dict[str, Callable[[], Figure]] = {
     "lines": lines,
+    "markers": markers,
+    "cvd": cvd,
     "highlight": highlight,
     "uncertainty": uncertainty,
     "regions": regions,
@@ -227,6 +294,8 @@ FIGURES: dict[str, Callable[[], Figure]] = {
     "contours": contours,
     "diverging": diverging,
     "bars": bars,
+    "grouped_bars": grouped_bars,
+    "scatter": scatter,
     "density": density,
     "logscale": logscale,
 }
