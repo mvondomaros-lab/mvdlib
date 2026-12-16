@@ -21,7 +21,7 @@ xtick.color: "#30343A"
 ytick.color: "#30343A"
 
 ## Lines
-axes.prop_cycle: cycler("color", ["#236DA6", "#8E274B", "#079281", "#BC8C06"])
+axes.prop_cycle: cycler("color", ["#1D4E7A", "#B3536D", "#3FA1A4", "#AF8513"])
 grid.color: "#E9E9E9"
 hatch.color: "#30343A"
 

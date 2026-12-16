@@ -17,12 +17,15 @@ from mvdlib.plots import (
     ACS_SINGLE_COLUMN,
     axis_label,
     colorbar,
+    label_lines,
     panel_labels,
     set_nticks,
     show,
+    show_cvd,
     subplots,
 )
-from mvdlib.style import BASE, H1, H2, H3, INK, LINES, SEQ, SEQ_TRIMMED, DIV, SHADE
+from mvdlib.style import BASE, BASE_LIGHT, H1, H2, H3, INK, LINES, MARKERS, SEQ, SEQ_TRIMMED, DIV, SHADE
+from mvdlib.style import check_colors
 
 plt.style.use("mvdlib.style.default")
 ```
@@ -33,8 +36,11 @@ plt.style.use("mvdlib.style.default")
   ink, thinner than the data. Grids are faint, top and right spines are
   removed, and legends have no frame.
 - **One colour by default.** Draw data in `BASE`. Add a highlight only when it
-  carries meaning, and never use colour as the only way to tell series apart
-  when there are more than four.
+  carries meaning.
+- **Readable without colour.** Colour supports a distinction but never
+  carries it alone. When a panel shows several series, each also has a label
+  or a marker, so the figure works in greyscale and for readers with colour
+  vision deficiencies.
 - **Print first.** Sizes, fonts, and line weights are chosen for a printed
   journal column at 100 % scale, not for the screen.
 
@@ -110,22 +116,85 @@ intervals at round values.
 
 ## Colours
 
-<img src="figures/lines.png" alt="Line colours" width="251">
+<img src="figures/lines.png" alt="Line colours" width="284">
 
 | Name | Role |
 | --- | --- |
-| `INK` `#30343A` | Text, axes, ticks, and reference lines. |
-| `BASE` `#236DA6` | Primary data. Most figures need nothing else. |
-| `H1` `#8E274B` | First highlight. |
-| `H2` `#079281` | Second highlight. |
-| `H3` `#BC8C06` | Third highlight. |
+| `INK` `#30343A` | Text, axes, ticks, dashed references, and summary curves over pale data. |
+| `BASE` `#1D4E7A` | Primary data. Most figures need nothing else. |
+| `BASE_LIGHT` `#7795AF` | Second group of grouped bars, next to `BASE`. Not a line colour. |
+| `H1` `#B3536D` | First highlight. |
+| `H2` `#3FA1A4` | Second highlight. |
+| `H3` `#AF8513` | Third highlight. |
 | `GRID` `#E9E9E9` | Grid lines. |
 
-`LINES` is the colour cycle, in the order above. The colours differ in
-lightness (`H1` darkest, `H3` lightest), so they stay distinguishable in
-greyscale and for readers with colour vision deficiencies; the test suite
-checks this. If you need more than four series, use a sequential colormap
-(below) or small multiples instead.
+`LINES` is the colour cycle: `BASE`, `H1`, `H2`, `H3`. The line colours stay
+distinguishable from each other and from `INK` under simulated protanopia,
+deuteranopia, and tritanopia, with a CIELAB distance of at least 20; the
+closest pair is `H1` and `H2` under protanopia. The test suite checks this.
+`BASE` is the darkest line colour, so the primary data stands out most. In
+greyscale, `H2` and `H3` look nearly the same (L\* 61 and 58), so colour alone
+is not enough: give every series a second cue (next section). For more than
+four series, use small multiples or a sequential colormap (below).
+
+## Telling series apart
+
+<img src="figures/markers.png" alt="Markers" width="253">
+
+In order of preference:
+
+1. **One colour, or small multiples.** If the series need not share a panel,
+   give each its own.
+2. **Direct labels.** Call `label_lines(ax)` last, after the axis limits are
+   set. It writes each line's label at its right end, in the line's colour,
+   and moves labels apart so they do not overlap. Keep all lines solid and
+   equally thick.
+3. **Markers.** If lines cross repeatedly, add sparse markers from
+   `MARKERS`, even if their ends are easy to label; also if they end too
+   close together for labels. `MARKERS` pairs one marker with each colour in
+   `LINES`. Mark only every few points, and show the markers in the legend.
+4. **Not dashes, not `INK`.** Dashes are for references and guides in `INK`,
+   not for data series. Data next to `BASE` goes in `H1`, not in `INK`, which
+   is nearly as dark. `INK` draws dashed references and summary curves over
+   pale data, such as a density curve on its histogram.
+
+```python
+for i, (y, color, marker) in enumerate(zip(ys, LINES, MARKERS)):
+    ax.plot(t, y, color=color, marker=marker, markersize=3, markevery=(10 * i, 40), label=...)
+ax.legend()
+```
+
+The offset in `markevery` differs per series, so markers do not stack.
+
+## Checking colours
+
+<img src="figures/cvd.png" alt="Simulated colour vision deficiencies" width="672">
+
+Palettes the style does not provide, such as the colours of molecules in a
+render or of components in a snapshot, need checking. Vary lightness, not
+only hue, then check the colours and the finished image:
+
+```python
+check_colors({"water": "#5DA5DA", "ion": "#F15854", "protein": "#B2912F"})
+# {"normal": (59.7, "ion", "protein"), ...,
+#  "greyscale": (3.2, "ion", "protein")}
+
+show_cvd(fig)                 # a figure, left unchanged
+show_cvd("render.png")        # or an image, e.g. from VMD
+```
+
+`check_colors` returns the closest pair and its distance (CIE76, in CIELAB)
+for normal vision, each deficiency, and greyscale. Below about 10, change a
+colour or add a second cue. Here, `ion` and `protein` look alike in
+greyscale, so one of them should be lighter or darker.
+
+`show_cvd` returns a new figure with the original and the four simulations
+in one row, as above for the line colours. The row is `ACS_DOUBLE_COLUMN`
+wide by default, so the previews are smaller than printed; pass a larger
+`width`, about five times that of the figure, to see them at their printed
+size. Above, the source is a small panel with short labels, so it stays
+legible at a fifth of the row. Check that every series, region, or component
+can still be identified.
 
 ## Highlights and transparency
 
@@ -155,17 +224,19 @@ the grid. Name the region in the legend or the caption.
 
 ## Sequential colours
 
-<img src="figures/sequential.png" alt="Sequential colours" width="319">
+<img src="figures/sequential.png" alt="Sequential colours" width="284">
 
 When series are ordered by a hidden variable, such as temperature or time,
 sample their colours from `SEQ_TRIMMED` instead of the colour cycle:
-`SEQ_TRIMMED(np.linspace(0, 1, n))`.
+`SEQ_TRIMMED(np.linspace(0, 1, n))`. Use at most about five such series, and
+label them directly with `label_lines` or add a colour bar: neighbouring
+shades are hard to match to a legend.
 
 `SEQ_TRIMMED` is `SEQ` trimmed to the lightness range of the line colours,
-from `H3` to `H1`: the light end of `SEQ` is too faint for lines, bars, and
-points, and its dark end is as dark as `INK`, so it would read as structure.
-Use `SEQ` for fields (maps, contours) and `SEQ_TRIMMED`
-whenever discrete marks are coloured by a value, such as ordered series, bars
+from the lightest (`H2`) to the darkest (`BASE`): the light end of `SEQ` is
+too faint for lines, bars, and points, and its dark end is as dark as `INK`,
+so it would read as structure. Use `SEQ` for fields (maps, contours) and
+`SEQ_TRIMMED` whenever discrete marks are coloured by a value, such as ordered series, bars
 (see [Bars](#bars)), or a scatter plot. Being a colormap, it takes any norm and
 gives a matching colour bar:
 
@@ -206,7 +277,8 @@ panels, `subplots` keeps the panel size and extends the data limits instead.
 
 Use `DIV` for data that diverge from a meaningful centre, such as differences
 or free energies relative to a reference, and centre the colormap on it with
-`norm=CenteredNorm()`. Negative contours are dashed.
+`norm=CenteredNorm()`. Always draw contours with `DIV`: its two ends look
+alike in greyscale, and the dashed negative contours carry the sign.
 
 ## Bars
 
@@ -220,6 +292,27 @@ own value: `color=SEQ_TRIMMED(values / values.max())`. The shade repeats the
 length, but it guides the eye to the largest values. Note in the caption that
 the shading repeats the value, and write labels on light bars in `INK`
 rather than white.
+
+<img src="figures/grouped_bars.png" alt="Grouped bars" width="234">
+
+For two groups, draw the first in `BASE` and the second in `BASE_LIGHT`, a
+60 % tint of `BASE` that keeps 3:1 contrast against white and stays distinct
+in greyscale. Draw no outlines, leave a thin white gap between the bars of a
+pair, and place the legend where it covers no data:
+
+```python
+ax.bar(x - (w + gap) / 2, first, w, color=BASE, linewidth=0, label=...)
+ax.bar(x + (w + gap) / 2, second, w, color=BASE_LIGHT, linewidth=0, label=...)
+```
+
+## Scatter plots
+
+<img src="figures/scatter.png" alt="Scatter plot" width="244">
+
+Give each series its own marker from `MARKERS`, in its colour from `LINES`.
+Where points overlap, mix filled and open symbols
+(`markerfacecolor="none"`), so both series stay visible and readable in
+greyscale.
 
 ## Distributions
 
@@ -239,12 +332,15 @@ logarithmic axes, where they show the scale. Draw a power-law guide in dashed
 
 ## Legends
 
+Label a few lines directly with `label_lines` rather than with a legend
+(see [Telling series apart](#telling-series-apart)). Use a legend for
+markers, bands, regions, and lines that end too close together.
+
 Legends are frameless and use 8 pt text. Place them where they cover no data,
 and order their entries as the series appear in the plot. If no corner is
 free, put the legend beside the panel with
 `ax.legend(loc="upper left", bbox_to_anchor=(1.0, 1.0))`; `subplots` widens
-the figure to fit it and keeps the panel size. For a few lines,
-consider labelling them directly with `ax.text` at their ends instead.
+the figure to fit it and keeps the panel size.
 
 ## Saving figures
 
